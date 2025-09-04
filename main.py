@@ -3,6 +3,9 @@ import sys
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+from functions.get_files_info import schema_get_files_info
+from prompts import system_prompt
+from call_function import available_functions
 
 
 def get_prompt():
@@ -34,17 +37,29 @@ def main():
     messages = [
         types.Content(role="user", parts=[types.Part(text=prompt_text)]),
     ]
+    config = types.GenerateContentConfig(
+        tools=[available_functions],
+        system_instruction=system_prompt,
+    )
+
     response = client.models.generate_content(
-        model="gemini-2.0-flash-001", contents=messages
+        model="gemini-2.0-flash-001",
+        contents=messages,
+        config=config,
     )
 
     if verbose:
-        print(f"User prompt: {prompt_text}")
-        print(response.text)
         print("Prompt tokens:", response.usage_metadata.prompt_token_count)
         print("Response tokens:", response.usage_metadata.candidates_token_count)
-    else:
-        print(response.text)
+
+    if not response.function_calls:
+        return response.text
+
+    for function_call_part in response.function_calls:
+        print(f"Calling function: {function_call_part.name}({function_call_part.args})")
+
+    print("Response:")
+    print(response.text)
 
 
 if __name__ == "__main__":
