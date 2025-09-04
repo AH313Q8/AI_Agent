@@ -57,9 +57,16 @@ def main():
 
     for function_call_part in response.function_calls:
         print(f"Calling function: {function_call_part.name}({function_call_part.args})")
-
-    print("Response:")
-    print(response.text)
+    # stop here: don't print response.text if it's a function call
+    return
+    # if not response.function_calls:
+    #     return response.text
+    #
+    # for function_call_part in response.function_calls:
+    #     print(f"Calling function: {function_call_part.name}({function_call_part.args})")
+    #
+    # print("Response:")
+    # print(response.text)
 
 
 if __name__ == "__main__":
