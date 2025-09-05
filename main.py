@@ -5,7 +5,7 @@ from google import genai
 from google.genai import types
 from functions.get_files_info import schema_get_files_info
 from prompts import system_prompt
-from call_function import available_functions
+from call_function import available_functions, call_function
 
 
 def get_prompt():
@@ -53,20 +53,17 @@ def main():
         print("Response tokens:", response.usage_metadata.candidates_token_count)
 
     if not response.function_calls:
-        return response.text
+        print(response.text)
+        return
 
     for function_call_part in response.function_calls:
-        print(f"Calling function: {function_call_part.name}({function_call_part.args})")
-    # stop here: don't print response.text if it's a function call
-    return
-    # if not response.function_calls:
-    #     return response.text
-    #
-    # for function_call_part in response.function_calls:
-    #     print(f"Calling function: {function_call_part.name}({function_call_part.args})")
-    #
-    # print("Response:")
-    # print(response.text)
+        function_call_result = call_function(function_call_part, verbose=verbose)
+        try:
+            tool_resp = function_call_result.parts[0].function_response.response
+        except Exception:
+            raise RuntimeError("Tool call returned no function_response.response")
+        if verbose:
+            print(f"-> {tool_resp}")
 
 
 if __name__ == "__main__":
